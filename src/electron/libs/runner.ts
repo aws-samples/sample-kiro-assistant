@@ -14,6 +14,7 @@ export type RunnerOptions = {
   onEvent: (event: ServerEvent) => void;
   onSessionUpdate?: (updates: Partial<Session>) => void;
   getModel: () => string;
+  getAgent: () => string;
 };
 
 export type RunnerHandle = {
@@ -27,13 +28,8 @@ const sendStreamMessage = (
   message: StreamMessage,
   onEvent: RunnerOptions["onEvent"]
 ) => {
-  if (message.type === "user_prompt") {
-    onEvent({
-      type: "stream.user_prompt",
-      payload: { sessionId, prompt: message.prompt }
-    });
-    return;
-  }
+  // Skip user_prompt - already emitted by ipc-handlers when user sends prompt
+  if (message.type === "user_prompt") return;
   onEvent({
     type: "stream.message",
     payload: { sessionId, message }
@@ -67,7 +63,8 @@ export async function runClaude(options: RunnerOptions): Promise<RunnerHandle> {
 
   const normalizedCwd = normalizeWorkingDirectory(session.cwd) ?? DEFAULT_CWD;
   const model = options.getModel().trim();
-  const agent = (process.env.KIRO_AGENT ?? "kiro-assistant").trim();
+  const agent = options.getAgent().trim();
+  const isOpMode = agent === "op-orchestrator";
   const interactive = session.interactive === true;
   const args = ["chat", "--trust-all-tools", "--wrap", "never"];
   if (!interactive) {
@@ -95,7 +92,7 @@ export async function runClaude(options: RunnerOptions): Promise<RunnerHandle> {
         content: [
           {
             type: "text",
-            text: `**Model:** ${model || "unknown"}`
+            text: `**Model:** ${model || "unknown"}${isOpMode ? " · **OP Mode** enabled" : ""}`
           }
         ]
       },
