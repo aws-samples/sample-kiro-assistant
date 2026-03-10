@@ -2,8 +2,18 @@ import { app, BrowserWindow, ipcMain, dialog, shell, type IpcMainInvokeEvent } f
 import { readFile, access, copyFile } from "fs/promises"
 import { constants } from "fs"
 import { extname, join, basename } from "path"
-import * as XLSX from "xlsx"
-import * as yauzl from "yauzl"
+// Lazy-loaded to reduce startup memory pressure
+let _xlsx: typeof import("xlsx") | undefined;
+let _yauzl: typeof import("yauzl") | undefined;
+
+const getXlsx = async () => {
+  if (!_xlsx) _xlsx = await import("xlsx");
+  return _xlsx;
+};
+const getYauzl = async () => {
+  if (!_yauzl) _yauzl = await import("yauzl");
+  return _yauzl;
+};
 import { exec } from "child_process"
 import { promisify } from "util"
 import { ipcMainHandle, isDev, DEV_PORT } from "./util.js";
@@ -221,6 +231,7 @@ app.on("ready", async () => {
 
             // Handle Excel files - parse and return as JSON
             if (excelExtensions.has(ext)) {
+                const XLSX = await getXlsx();
                 const buffer = await readFile(filePath);
                 const workbook = XLSX.read(buffer, { type: 'buffer' });
                 const sheets: Record<string, unknown[][]> = {};
@@ -562,6 +573,7 @@ function extractParagraphs(xml: string): string[] {
 
 async function extractPptSlides(filePath: string): Promise<PptSlide[]> {
     const slideEntries: { name: string; data: string }[] = [];
+    const yauzl = await getYauzl();
 
     await new Promise<void>((resolve, reject) => {
         yauzl.open(filePath, { lazyEntries: true }, (err, zip) => {
