@@ -68,13 +68,10 @@ function emit(event: ServerEvent) {
 export function handleClientEvent(event: ClientEvent) {
   if (event.type === "session.list") {
     const storedSessions = sessions.listSessions();
-    for (const stored of storedSessions) {
-      const live = sessions.getSession(stored.id);
-      hydrateSessionMessages(live);
-    }
+    // Skip eager hydration — sessions are hydrated on-demand when history is requested
     emit({
       type: "session.list",
-      payload: { sessions: sessions.listSessions() }
+      payload: { sessions: storedSessions }
     });
     return;
   }
