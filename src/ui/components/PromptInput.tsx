@@ -15,20 +15,32 @@ export function PromptInput({ actions }: PromptInputProps) {
   const { sendPrompt, handleStop, isRunning } = actions;
   const promptRef = useRef<HTMLTextAreaElement | null>(null);
   const [prompt, setPrompt] = useState("");
-  const [uploadMessage, setUploadMessage] = useState<{ text: string; variant: "success" | "error" } | null>(null);
+  const [uploadMessage, setUploadMessage] = useState<{
+    text: string;
+    variant: "success" | "error";
+  } | null>(null);
 
   const handleUpload = useCallback(async () => {
     setUploadMessage(null);
     const cwd = effectiveCwd?.trim();
     if (!cwd) {
-      setUploadMessage({ text: "Start a session before uploading files.", variant: "error" });
+      setUploadMessage({
+        text: "Start a session before uploading files.",
+        variant: "error",
+      });
       return;
     }
     const selected = await window.electron.selectFiles();
     if (!selected || selected.length === 0) return;
-    const result = await window.electron.copyFilesToCwd({ cwd, files: selected });
+    const result = await window.electron.copyFilesToCwd({
+      cwd,
+      files: selected,
+    });
     if (!result.success) {
-      setUploadMessage({ text: result.error || "Failed to copy files.", variant: "error" });
+      setUploadMessage({
+        text: result.error || "Failed to copy files.",
+        variant: "error",
+      });
       return;
     }
     const names = (result.copied ?? []).map((f) => f.filename).join(", ");
@@ -39,7 +51,7 @@ export function PromptInput({ actions }: PromptInputProps) {
     const hasFailures = failures.length > 0;
     setUploadMessage({
       text: hasFailures ? `${summary} (${failures.length} failed)` : summary,
-      variant: hasFailures ? "error" : "success"
+      variant: hasFailures ? "error" : "success",
     });
   }, [effectiveCwd]);
 
@@ -50,7 +62,7 @@ export function PromptInput({ actions }: PromptInputProps) {
   }, [prompt, sendPrompt]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key !== "Enter" || e.shiftKey) return;
+    if (e.nativeEvent.isComposing || e.key !== "Enter" || e.shiftKey) return;
     e.preventDefault();
     if (isRunning) {
       handleStop();
@@ -91,7 +103,10 @@ export function PromptInput({ actions }: PromptInputProps) {
         <textarea
           rows={1}
           className="flex-1 resize-none bg-transparent py-1.5 text-sm text-ink-800 placeholder:text-muted focus:outline-none"
-          style={{ fontFamily: '"Calibri", "Söhne", ui-sans-serif, system-ui, -apple-system, sans-serif' }}
+          style={{
+            fontFamily:
+              '"Calibri", "Söhne", ui-sans-serif, system-ui, -apple-system, sans-serif',
+          }}
           placeholder="Describe what you want agent to handle..."
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
@@ -106,7 +121,13 @@ export function PromptInput({ actions }: PromptInputProps) {
             onClick={handleUpload}
             title="Upload files into working directory"
           >
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <svg
+              viewBox="0 0 24 24"
+              className="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+            >
               <path d="M4 7h16v13H4z" />
               <path d="M12 4v8" />
               <path d="m8 8 4-4 4 4" />
@@ -118,15 +139,31 @@ export function PromptInput({ actions }: PromptInputProps) {
             aria-label={isRunning ? "Stop session" : "Send prompt"}
           >
             {isRunning ? (
-              <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" /></svg>
+              <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+                <rect
+                  x="6"
+                  y="6"
+                  width="12"
+                  height="12"
+                  rx="2"
+                  fill="currentColor"
+                />
+              </svg>
             ) : (
-              <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true"><path d="M3.4 20.6 21 12 3.4 3.4l2.8 7.2L16 12l-9.8 1.4-2.8 7.2Z" fill="currentColor" /></svg>
+              <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+                <path
+                  d="M3.4 20.6 21 12 3.4 3.4l2.8 7.2L16 12l-9.8 1.4-2.8 7.2Z"
+                  fill="currentColor"
+                />
+              </svg>
             )}
           </button>
         </div>
       </div>
       {uploadMessage && (
-        <div className={`mx-auto mt-2 max-w-3xl text-xs ${uploadMessage.variant === "error" ? "text-error" : "text-success"}`}>
+        <div
+          className={`mx-auto mt-2 max-w-3xl text-xs ${uploadMessage.variant === "error" ? "text-error" : "text-success"}`}
+        >
           {uploadMessage.text}
         </div>
       )}
